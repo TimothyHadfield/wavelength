@@ -164,6 +164,11 @@ body {
 .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3); }
 .btn:active { transform: translateY(0); }
 .btn-primary { background: linear-gradient(145deg, #00d9ff, #0099cc); color: #000; }
+.btn-secondary { background: rgba(255, 255, 255, 0.08); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); }
+/* "See the board" (Tim, 2026-12-09): the final dial on view, with this bar in place of Next Turn */
+.end-bar { display: none; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; font-weight: 800; color: #fff; font-size: clamp(0.95rem, 2.5vw, 1.1rem); }
+.end-bar.on { display: flex; }
+.end-bar .btn { padding: 8px 22px; }
 
 /* ============ GAME SCREEN ============ */
 #gameScreen { flex-direction: column; position: relative; }

@@ -648,7 +648,9 @@ function renderDial() {
     drawDialBackground(ctx, cx, cy, radius);
 
     // Target zone: visible to the hinter during CLUE_ENTRY, and to everyone at REVEAL (under the shutter)
-    const showTarget = [GamePhase.CLUE_ENTRY, GamePhase.REVEAL].includes(gameState.phase) && gameState.round.revealed !== false;
+    // ("See the board" after the game: the last reveal, target and pointer, stays drawn)
+    const endBoard = gameState.phase === GamePhase.GAME_OVER && !!gameState.endView;
+    const showTarget = endBoard || ([GamePhase.CLUE_ENTRY, GamePhase.REVEAL].includes(gameState.phase) && gameState.round.revealed !== false);
     if (showTarget) drawTargetZone(ctx, cx, cy, radius, gameState.round.targetAngle, 1);
 
     if (revealAnim.active && gameState.phase === GamePhase.REVEAL) {
@@ -672,7 +674,7 @@ function renderDial() {
 
     // Pointer
     // NET_WAIT: an online phone waiting on someone else; it shows the pointer once the guess is locked
-    const showPointer = [GamePhase.GUESS_PHASE, GamePhase.COUNTER_GUESS, GamePhase.REVEAL].includes(gameState.phase) ||
+    const showPointer = endBoard || [GamePhase.GUESS_PHASE, GamePhase.COUNTER_GUESS, GamePhase.REVEAL].includes(gameState.phase) ||
         (gameState.phase === 'NET_WAIT' && !!gameState.round.guessLocked);
     if (showPointer) {
         drawPointer(ctx, cx, cy, radius, gameState.round.guessAngle);
@@ -1208,6 +1210,8 @@ function setPhase(newPhase) {
             // The score card's space is kept from the start (so the dial doesn't jump), but the card and the
             // new scores only show once the shutter is open.
             showPanel('revealPanel');
+            document.getElementById('nextRoundBtn').style.display = '';
+            document.getElementById('endBar').classList.remove('on');
             const panel = document.getElementById('revealPanel');
             panel.classList.toggle('waiting', revealAnim.duration > 0);
             const myRound = gameState.roundNumber;
@@ -1220,6 +1224,7 @@ function setPhase(newPhase) {
         }
 
         case GamePhase.GAME_OVER: {
+            gameState.endView = false;
             showScreen('gameOverScreen');
             if (isCoop()) {
                 // co-op: the total is read off the rating table
@@ -1323,6 +1328,34 @@ function nextRound() {
     setPhase(GamePhase.PSYCHIC_PREP);
 }
 
+// Tim, 2026-12-09: "Once a game finishes, the user wants to be able to see how everything went ... or just
+// have a picture of the board". "See the board" shows the final dial (last card, target, pointer, scores and
+// the last score card); the Game over bar's "Show result" goes back to the game-over screen.
+function seeBoard() {
+    if (gameState.phase !== GamePhase.GAME_OVER || !gameState.round || !gameState.round.spectrumCard) return;
+    gameState.endView = true;
+    revealAnim.active = false;
+    scorePopups = [];
+    showScreen('gameScreen');
+    hidePrepOverlay();
+    updateScoreboard();
+    updateSpectrumLabels();
+    document.getElementById('clueBarText').textContent = gameState.round.clue || '';
+    showClueBar(!!gameState.round.clue);
+    showPanel('revealPanel');
+    document.getElementById('revealPanel').classList.remove('waiting');
+    document.getElementById('nextRoundBtn').style.display = 'none';
+    const title = document.getElementById('winnerTitle');
+    document.getElementById('endBarText').innerHTML = `Game over · <span style="color:${title.style.color}">${escapeHtml(title.textContent.replace(/!$/, '').replace(/ Wins$/, ' wins'))}</span>`;
+    document.getElementById('endBar').classList.add('on');
+    resizeCanvas();
+    renderDial();
+}
+function showResult() {
+    gameState.endView = false;
+    showScreen('gameOverScreen');
+}
+
 function goToMenu() {
     if (gameState.mode === 'online' && window.WLNet) { WLNet.leave(); return; }
     gameState.phase = GamePhase.MENU;
@@ -1364,7 +1397,7 @@ function resumeGame() {
 // ================================================================
 // INITIALIZATION
 // ================================================================
-const BUILD = 12;
+const BUILD = 13;
 
 // ================================================================
 // MY STATS (game-profile kit; Wavelength's achievements are in js/profile-wl.js)
