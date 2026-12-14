@@ -37,6 +37,23 @@ function resultFromGame({ mode, rounds, finalScores, winnerTeam, myTeam, coop })
     };
 }
 
+// ---- the game log (kit 2.0): names for the Stats tab and one game's own numbers
+const LOG = { scoreName: 'Points', roundsName: 'Turns', seatTitle: 'Who went first', seats: { 1: 'Your team', 2: 'The other team' }, note: '16 points or more wins. Quitting is a loss.', par: q => (q.m === 'online' ? 0.5 : null),
+    x: { bull: { name: 'Bullseyes', pct: true }, pts: { name: 'Points a turn', dp: 1 }, zero: { name: 'Turns with no points', pct: true }, run: { name: 'Bullseyes in a row', dp: 1 },
+        off: { name: 'Degrees off target', dp: 0 }, calls: { name: 'Left / right calls right', pct: true } } };
+// rounds as in gameExtra, plus targetAngle and guessAngle when known; myTeam -1 = everyone at the table (one phone)
+function details({ rounds, finalScores, myTeam, coop }) {
+    const mine = myTeam === 0 || myTeam === 1, me = coop ? 0 : myTeam;
+    const turns = rounds.filter(r => r.points && (!mine || r.team === myTeam)), theirs = mine ? rounds.filter(r => r.points && r.team !== myTeam && r.points.activeTeam < BULL) : [];
+    const n = turns.length, rate = f => (n ? turns.filter(f).length / n : null), isBull = r => !!r.points.bull || r.points.activeTeam === BULL;
+    let run = 0, best = 0; for (const r of turns) { run = isBull(r) ? run + 1 : 0; best = Math.max(best, run); }
+    const aimed = turns.filter(r => typeof r.targetAngle === 'number' && typeof r.guessAngle === 'number');
+    return { score: coop || mine ? finalScores[me] : null, others: mine ? [finalScores[1 - myTeam]] : undefined, rounds: rounds.length,
+        x: { bull: rate(isBull), pts: n ? turns.reduce((a, r) => a + (r.points.bull ? 3 : r.points.activeTeam), 0) / n : null, zero: rate(r => !r.points.activeTeam), run: n ? best : null,
+            off: aimed.length ? aimed.reduce((a, r) => a + Math.abs(r.targetAngle - r.guessAngle), 0) / aimed.length : null,
+            calls: theirs.length ? theirs.filter(r => r.points.opposingTeam > 0).length / theirs.length : null } };
+}
+
 // My bullseyes: on one phone every bullseye counts (everyone at the table played it)
 const myBulls = (x) => (x.myTeam >= 0 ? x.bullseyesBy[x.myTeam] : x.bullseyes);
 const myRun = (x) => (x.myTeam >= 0 ? x.bestRunBy[x.myTeam] : x.bestRun);
@@ -52,5 +69,5 @@ const achievements = [
     { id: 'regular', title: 'Regular', desc: 'Play 10 games', test: c => c.stats.games >= 10 },
 ];
 
-root.WL_PROFILE = { achievements, resultFromGame, gameExtra };
+root.WL_PROFILE = { achievements, resultFromGame, gameExtra, LOG, details };
 })(typeof window !== 'undefined' ? window : globalThis);

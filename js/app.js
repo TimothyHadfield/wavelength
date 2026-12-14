@@ -1050,7 +1050,7 @@ function updateScoreboard() {
     const hinter = getCurrentHinter();
     const team = gameState.teams[gameState.activeTeamIndex];
     document.getElementById('roundInfo').innerHTML =
-        `<div>${coop ? `Card ${gameState.roundNumber} · co-op` : `Round ${gameState.roundNumber} · to ${gameState.targetScore}`}</div><div class="hinter-info" style="color:${team.color}">${escapeHtml(hinter)} is hinting</div>`;
+        `<div>${coop ? `Card ${gameState.roundNumber}${isChal() ? ' ' + Profile.markHTML() : ' · co-op'}` : `Round ${gameState.roundNumber} · to ${gameState.targetScore}`}</div><div class="hinter-info" style="color:${team.color}">${escapeHtml(hinter)} is hinting</div>`;
 }
 
 function updateSpectrumLabels() {
@@ -1133,7 +1133,7 @@ function setPhase(newPhase) {
             document.getElementById('psychicPrepTitle').textContent = `${team.name}'s Turn`;
             document.getElementById('psychicPrepTitle').style.color = team.color;
             document.getElementById('psychicPrepHinter').innerHTML = `<span style="color:${team.color}">${escapeHtml(hinter)}</span> is the Hinter`;
-            document.getElementById('psychicPrepDesc').innerHTML = `<strong>${escapeHtml(hinter)}</strong> will see the target.<br>Everyone else, <strong>look away!</strong>`;
+            document.getElementById('psychicPrepDesc').innerHTML = `<strong>${escapeHtml(hinter)}</strong> will see the target.<br>Everyone else, <strong>look away!</strong>${isChal() ? '<br><br>' + Profile.markHTML() : ''}`;
             document.getElementById('psychicPrepOverlay').classList.add('active');
             renderDial();
             break;
@@ -1279,6 +1279,7 @@ function startGame() {
     gameState.teams[0] = { name: name1, score: 0, color: '#00d9ff', players: players1, hinterIndex: Math.floor(Math.random() * players1.length) };
     gameState.teams[1] = { name: name2, score: 0, color: '#ff6b6b', players: players2, hinterIndex: Math.floor(Math.random() * players2.length) };
     gameState.mode = 'friends';
+    gameState.id = Date.now(); // the game log's key
     gameState.coop = coop;
     if (coop) {
         // co-op: one team plays the whole deck (7 cards; this first one is dealt now)
@@ -1368,6 +1369,7 @@ function goToMenu() {
 // ================================================================
 const GAME_KEY = 'wavelength:game';
 function saveGame() {
+    logSync();
     try {
         const live = gameState.phase !== GamePhase.MENU && gameState.phase !== GamePhase.GAME_OVER && gameState.mode !== 'online';
         if (!live) { localStorage.removeItem(GAME_KEY); return; }
@@ -1397,7 +1399,7 @@ function resumeGame() {
 // ================================================================
 // INITIALIZATION
 // ================================================================
-const BUILD = 13;
+const BUILD = 14;
 
 // ================================================================
 // MY STATS (game-profile kit; Wavelength's achievements are in js/profile-wl.js)
@@ -1407,7 +1409,8 @@ function setupProfile() {
     Profile.init({
         game: 'wavelength',
         achievements: WL_PROFILE.achievements,
-        modes: { friends: { name: 'One phone' }, online: { name: 'Online' }, computer: { name: 'Solo' } },
+        log: WL_PROFILE.LOG,
+        modes: { coop: { name: 'Co-op' }, friends: { name: 'One phone' }, online: { name: 'Online' }, computer: { name: 'Solo' } },
         onChange: (what) => { if (what === 'me' || what === 'import') paintMe(); },
     });
     paintMe();
@@ -1416,20 +1419,47 @@ function paintMe() {
     const b = document.getElementById('meBtn');
     if (b && window.Profile) b.innerHTML = Profile.avatarSVG(Profile.avatar, 26) + '<span>My stats</span>';
 }
-// Called once when a game ends (the recorded flag stops a second count)
+// The game log (kit 2.0) follows the phase: opens the record, or carries it on after a reload (repeats are ignored).
+// Only a co-op game can be a challenge game: with two teams on one phone nobody's win is "mine".
+function isChal() { return !!window.Profile && isCoop() && gameState.phase !== GamePhase.MENU && Profile.isChallenge(); }
+function logSync() {
+    if (!window.Profile || !window.WL_PROFILE) return;
+    try {
+        const G = gameState, over = G.phase === GamePhase.GAME_OVER, all = G.teams[0].players.length + G.teams[1].players.length;
+        if (G.mode === 'online') {
+            const s = window.WLNet && WLNet.snap;
+            if (over || !s || !s.pub || !(G.myTeam >= 0)) return;
+            const first = G.roundHistory.length ? G.roundHistory[0].team : G.activeTeamIndex;
+            Profile.begin({ slot: 'online', key: s.code, mode: 'online', players: all, seat: first === G.myTeam ? 1 : 2, variant: 'To ' + G.targetScore });
+            return;
+        }
+        let room = null; try { room = localStorage.getItem('online.wavelength'); } catch (e) { /* blocked */ }
+        if (!room) Profile.settle(false, 'online');
+        if (G.phase === GamePhase.MENU) { Profile.settle(false); return; }
+        if (over || G.recorded) return;
+        const coop = isCoop();
+        Profile.begin({ key: String(G.id || 'old'), mode: coop ? 'coop' : 'friends', players: coop ? G.teams[0].players.length : all, variant: coop ? (opts.timer ? opts.timer + ' s timer' : 'No timer') : 'To ' + G.targetScore, challenge: G.id && coop ? undefined : false });
+    } catch (e) { /* stats never break the game */ }
+}
+// Called once when a game ends (the recorded flag stops a second count; online, the open record does)
 function onGameOver(winner) {
-    if (!window.Profile || !window.WL_PROFILE || gameState.recorded) return;
+    if (!window.Profile || !window.WL_PROFILE) return;
+    if (gameState.mode === 'online' ? !Profile.openGame('online') : gameState.recorded) return;
     gameState.recorded = true;
-    const winnerTeam = gameState.teams.indexOf(winner);
-    Profile.recordResult(WL_PROFILE.resultFromGame({
+    const winnerTeam = gameState.teams.indexOf(winner), online = gameState.mode === 'online';
+    const finalScores = gameState.teams.map(t => t.score);
+    const result = WL_PROFILE.resultFromGame({
         mode: gameState.mode || 'friends',
         // a co-op bullseye scores 3 but is still a bullseye for the achievements
         rounds: gameState.roundHistory.map(r => ({ team: r.team, points: r.pointsAwarded && r.pointsAwarded.bull ? { ...r.pointsAwarded, activeTeam: 4 } : r.pointsAwarded })),
-        finalScores: gameState.teams.map(t => t.score),
+        finalScores,
         winnerTeam,
         myTeam: gameState.myTeam,
         coop: isCoop(),
-    }));
+    });
+    if (isCoop()) { result.mode = 'coop'; result.won = WL_COOP.rating(finalScores[0]).won; } // 16 or more wins
+    result.log = Object.assign(WL_PROFILE.details({ rounds: gameState.roundHistory.map(r => ({ team: r.team, points: r.pointsAwarded, targetAngle: r.targetAngle, guessAngle: r.guessAngle })), finalScores, myTeam: gameState.myTeam, coop: isCoop() }), online ? { slot: 'online' } : {});
+    Profile.recordResult(result);
 }
 
 function setupFx() {
@@ -1472,7 +1502,9 @@ function renderSettingsSheet() {
     });
     const end = document.getElementById('endGameBtn');
     if (end) end.addEventListener('click', () => {
-        // two taps, so a stray tap can't end the game
+        // a challenge game says what quitting costs; otherwise two taps, so a stray tap can't end the game
+        const o = window.Profile && Profile.openGame('g');
+        if (o && o.c) { Profile.confirmQuit('g').then(y => { if (y) { closeSheet('settingsSheet'); endGameToMenu(); } }); return; }
         if (end.dataset.armed) { closeSheet('settingsSheet'); endGameToMenu(); return; }
         end.dataset.armed = '1';
         end.textContent = 'Tap again to end';
@@ -1497,6 +1529,7 @@ function init() {
     restoreSetup();
     applyCoopMenu();
     if (!resumeGame()) showScreen('menuScreen');
+    logSync();
     if (window.PWA) PWA.safeToReload = () =>
         (gameState.phase === GamePhase.MENU || gameState.phase === GamePhase.GAME_OVER) && gameState.mode !== 'online' &&
         !document.querySelector('.sheet-backdrop.open, .app-dialog-backdrop, .pf-ov') &&

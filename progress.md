@@ -1,6 +1,7 @@
 # Wavelength progress
 
 ## START HERE
+2026-12-14, build 14: **game log + challenge games** (_profile 2.0). `js/profile-wl.js` has LOG/details, `js/app.js` logSync/isChal (called from saveGame; record key = `gameState.id`). Only **co-op** can be a challenge (the switch shows on the menu when co-op is on): with two teams on one phone nobody's win is "mine", so those games are logged as played. Co-op is now its own mode and 16+ points counts as a win (it had no result before). Online: one record per room (not tried on a real room). Check: `node tests/challenge-ui.mjs <url>`. Known before this change too: `fit-check` fails on Game over at 659x393 (17 px too tall).
 Last updated 2026-11-27 (fit pass). Read `CLAUDE.md` (what it is, file map, rules as built, tests, traps), then this file, then the tail of `chat.md`.
 
 ## Goal right now

@@ -96,6 +96,7 @@ async function go(kind) {
 }
 function leave() {
   const r = room; snap = null; shownKey = '';
+  if (window.Profile) window.Profile.abandon('online');
   if (r) r.leave();
   if (gameState.mode === 'online') { gameState.mode = 'friends'; gameState.phase = GamePhase.MENU; window.showScreen('menuScreen'); }
 }
@@ -113,6 +114,7 @@ function onSnap(s) {
   snap = s;
   const G = gameState, P = GamePhase;   // app.js globals
   if (['none', 'closed', 'left'].includes(s.status)) {
+    if (s.status === 'closed' && window.Profile) window.Profile.cancel('online'); // the host closed it: nobody's loss
     if (G.mode === 'online') { toast(s.status === 'closed' ? 'The room was closed.' : 'You left the room.'); G.mode = 'friends'; G.phase = P.MENU; window.showScreen('menuScreen'); }
     shownKey = ''; renderSheet(); return;
   }
@@ -161,6 +163,7 @@ function onSnap(s) {
     G.phase = 'NET_WAIT';
     window.setPhase(P.GAME_OVER);
   }
+  window.logSync();
 }
 
 // ---------------------------------------------------------------- hooks app.js calls
