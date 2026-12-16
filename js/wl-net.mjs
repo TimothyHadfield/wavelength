@@ -1,4 +1,4 @@
-// Wavelength online rooms: each person on their own phone, friends join with a 5-letter code.
+// Wavelength online rooms: each person on their own phone, friends join with a room code (or Find players).
 // Uses the shared kit js/online.js (byte-identical copy of _online/online.js, Firestore project
 // th-board-games) and the rules in js/wave-online.mjs. The kit (and the Firebase SDK) load only
 // when someone opens a room, joins one, or comes back to one after a reload.
@@ -13,7 +13,7 @@ let room = null, loading = null, snap = null, busy = false, msg = '', shownKey =
 
 function load() {
   if (room) return Promise.resolve(room);
-  if (!loading) loading = import('./online.js?v=a3d0418b').then((m) => {
+  if (!loading) loading = import('./online.js?v=9e5f984d').then((m) => {
     room = m.createOnline({ game, gameId: 'wavelength', botDelayMs: 900 });
     room.on('change', onSnap);
     room.on('error', (m2) => toast(typeof m2 === 'string' ? m2 : (m2 && m2.message) || 'Online error'));
@@ -78,7 +78,7 @@ async function go(kind) {
   const name = ($('netName').value || '').trim().slice(0, 20) || 'Player';
   try { localStorage.setItem(NAME_KEY, name); } catch (e) { /* not saved */ }
   const code = ($('netCode').value || '').trim().toUpperCase();
-  if (kind === 'join' && code.length !== 5) { msg = 'Room codes have 5 letters.'; renderSheet(); return; }
+  if (kind === 'join' && !/^([0-9]{2}|[A-Z0-9]{4,8})$/.test(code)) { msg = 'Type the room code.'; renderSheet(); return; }
   let cards = null;
   if (kind === 'create' && !(cards = pickCards())) { msg = 'Pick card lists with at least 3 cards (Cards on the menu).'; renderSheet(); return; }
   busy = true; msg = ''; renderSheet();
@@ -178,5 +178,8 @@ window.WLNet = {
   leave,
   get snap() { return snap; },
 };
+// "Find players" under Make a room; it stays there across re-renders by itself. Only the kit loads here:
+// Firebase waits until the list opens or a room is made.
+import('./online.js?v=9e5f984d').then((m) => m.findPlayers({ online: load, code: '#netCode', join: '#netJoin', create: '#netCreate' })).catch(() => {});
 // back into the room after a reload (only loads the kit if this browser was in one)
 try { if (localStorage.getItem('online.wavelength')) load().then((o) => o.resume()).catch(() => {}); } catch (e) { /* no storage */ }
