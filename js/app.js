@@ -776,12 +776,18 @@ function handlePointerDown(e) {
     } else if (gameState.phase === GamePhase.COUNTER_GUESS) {
         e.preventDefault();
         if (isInDial(pos.x, pos.y)) {
-            counterSelectedSide = getSideOfPointer(pos.x, pos.y);
-            counterHoverSide = null;
-            document.getElementById('counterSubmitBtn').style.visibility = 'visible';
-            renderDial();
+            pickCounterSide(getSideOfPointer(pos.x, pos.y));
         }
     }
+}
+
+// The left/right call: a tap on the dial, or on the coloured half of the card under it.
+function pickCounterSide(side) {
+    if (gameState.phase !== GamePhase.COUNTER_GUESS) return;
+    counterSelectedSide = side;
+    counterHoverSide = null;
+    document.getElementById('counterSubmitBtn').style.visibility = 'visible';
+    renderDial();
 }
 
 function handlePointerMove(e) {
@@ -891,6 +897,8 @@ function setupEventListeners() {
     window.addEventListener('mousemove', handlePointerMove);
     window.addEventListener('mouseup', handlePointerUp);
     canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+    document.querySelector('.spec-half.left').addEventListener('click', () => pickCounterSide('LEFT'));
+    document.querySelector('.spec-half.right').addEventListener('click', () => pickCounterSide('RIGHT'));
     window.addEventListener('touchmove', (e) => {
         if (isDragging && gameState.phase === GamePhase.GUESS_PHASE) {
             e.preventDefault();
@@ -1399,7 +1407,7 @@ function resumeGame() {
 // ================================================================
 // INITIALIZATION
 // ================================================================
-const BUILD = 15;
+const BUILD = 16;
 
 // ================================================================
 // MY STATS (game-profile kit; Wavelength's achievements are in js/profile-wl.js)

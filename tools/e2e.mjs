@@ -104,8 +104,18 @@ try {
   check(rows >= 6, 'settings sheet shows sound & effects rows and End game', `${rows} rows`);
   await shot(page, 'settings');
   await page.tap('#settingsSheet .sheet-head .icon-btn');
+  // the coloured halves under the dial do nothing while the dial is being turned...
+  const gBefore = await page.evaluate(() => gameState.round.guessAngle);
+  await page.tap('.spec-half.right');
+  check(await page.evaluate((g) => gameState.phase === 'GUESS_PHASE' && counterSelectedSide === null && gameState.round.guessAngle === g, gBefore), 'the coloured halves do nothing before the left/right call');
   await page.tap('#lockGuessBtn');
   await page.waitForSelector('#counterPanel', { state: 'visible' });
+  // ...and are the two answers to "tap the side"
+  const sideTap = async (h) => { await page.tap(`.spec-half.${h}`); await page.waitForTimeout(400); /* the button fades in */ return page.evaluate(() => counterSelectedSide + ' ' + getComputedStyle(document.getElementById('counterSubmitBtn')).visibility); };
+  const tapL = await sideTap('left');
+  await page.waitForTimeout(100); await shot(page, 'counter-left-half');
+  const tapR = await sideTap('right');
+  check(tapL === 'LEFT visible' && tapR === 'RIGHT visible', 'tap the side: the coloured halves pick it and Submit appears', `${tapL}, ${tapR}`);
   const cyCounter = await page.evaluate(() => dialGeo.cy);
   await tapAt(120);
   await page.waitForSelector('#counterSubmitBtn', { state: 'visible' });
