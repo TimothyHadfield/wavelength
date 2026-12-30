@@ -38,6 +38,7 @@ GloVe 300d (free, 400k words) "semantic axis" guesser on 74 hand-placed clues (e
 - Global rules in `~/.claude/CLAUDE.md` apply.
 
 ## Traps
+- **2026-12-30: profile kit 2.4.2** (build 18): the phone's Back closes My stats and every sheet, How to play included (`openSheet`/`closeSheet` in `js/app.js` use `Profile.backStep`), and My stats no longer lists the same average twice. `js/profile.js` and `css/profile.css` copied unchanged; friend-match parts stay off here.
 - **2026-12-30: game-pwa kit 1.5.0** (build 16): the "New version" check no longer fires on a deploy that didn't happen. A newer server date is only a hint now; the live files must really differ (`js/pwa.js`, `sw.js`, `tools/pwa-check.mjs` copied unchanged).
 - **PWA kit re-copied 2026-10-28 (sweep, 725d337):** game-pwa 1.4.0, pwa.js `data-version` 11 (pwa-check 18/18). `BUILD` in app.js (8) already lagged data-version (10); left as is, app.js untouched.
 - **PWA kit re-copied 2026-10-27 (kitfix):** game-pwa 1.3.0 (`data-extra` on the pwa.js tag caches files loaded later by script). Copies stay byte-identical to `../_pwa`.

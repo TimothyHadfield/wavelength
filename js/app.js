@@ -1074,11 +1074,14 @@ function updateSpectrumLabels() {
 // ================================================================
 // SHEETS
 // ================================================================
+const sheetDone = {};   // the phone's Back closes an open sheet (profile kit)
 function openSheet(id) {
     document.getElementById(id).classList.add('open');
+    if (window.Profile && !sheetDone[id]) sheetDone[id] = Profile.backStep(() => closeSheet(id));
 }
 function closeSheet(id) {
     document.getElementById(id).classList.remove('open');
+    const done = sheetDone[id]; sheetDone[id] = null; if (done) done();
 }
 document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || document.querySelector('.app-dialog-backdrop')) return;
