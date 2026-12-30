@@ -604,7 +604,19 @@ body {
 
 .corner-btns { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; z-index: 5; }
 .corner-btns .icon-btn { font-size: 1.05rem; font-weight: 700; }
-.corner-btns.left { right: auto; left: 10px; }
+.corner-btns.left { right: auto; left: 10px; align-items: center; }
+/* game icon: back to the menu of all games */
+.hub { display: grid; place-items: center; width: 40px; height: 40px; flex: none; }
+.hub img { display: block; width: 28px; height: 28px; border-radius: 7px; }
+.corner-btns.left { left: 4px; gap: 4px; }
+#scoreboard { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); padding-left: 4px !important; }
+#scoreboard .hub { margin: -4px 0; }
+@media (max-width: 480px) {
+    #scoreboard { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); gap: 4px !important; }
+    #scoreboard .hub { margin: -4px -5px; }
+    #scoreboard .hub img { width: 26px; height: 26px; }
+    #scoreboard .team-score { padding-left: 8px; padding-right: 8px; }
+}
 .me-btn {
     height: 36px; padding: 0 12px 0 4px; border: none; border-radius: 18px;
     background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.85);

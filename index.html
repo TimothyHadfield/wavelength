@@ -15,13 +15,14 @@
     <meta name="apple-mobile-web-app-title" content="Wavelength">
     <link rel="stylesheet" href="css/table.css?v=6">
     <link rel="stylesheet" href="css/profile.css?v=2.4.2">
-    <link rel="stylesheet" href="css/style.css?v=12">
+    <link rel="stylesheet" href="css/style.css?v=13">
 </head>
 <body>
 
     <!-- ============ MENU SCREEN ============ -->
     <div id="menuScreen" class="screen active">
       <div class="corner-btns left">
+        <a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt="" width="28" height="28"></a>
         <button class="pf-open me-btn" id="meBtn" onclick="if(window.Profile)Profile.openPanel()" aria-label="My stats">My stats</button>
       </div>
       <div class="corner-btns">
@@ -75,6 +76,7 @@
     <!-- ============ GAME SCREEN ============ -->
     <div id="gameScreen" class="screen tbl-surface">
         <div id="scoreboard">
+            <a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt="" width="28" height="28"></a>
             <div class="team-score team1" id="team1ScoreDisplay">Team 1: 0</div>
             <div class="round-info" id="roundInfo">
                 <div>Round 1</div>
@@ -215,8 +217,8 @@
 <script src="js/profile-wl.js?v=8"></script>
 <script src="js/coop-wl.js?v=2"></script>
 <script src="js/cards.js?v=6"></script>
-<script src="js/pwa.js?v=21" data-version="21"></script>
-<script src="js/app.js?v=20"></script>
+<script src="js/pwa.js?v=22" data-version="22"></script>
+<script src="js/app.js?v=21"></script>
 <script type="module" src="js/wl-net.mjs?v=13"></script>
 </body>
 </html>
