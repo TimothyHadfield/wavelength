@@ -13,7 +13,7 @@ let room = null, loading = null, snap = null, busy = false, msg = '', shownKey =
 
 function load() {
   if (room) return Promise.resolve(room);
-  if (!loading) loading = import('./online.js?v=a77165e1').then((m) => {
+  if (!loading) loading = import('./online.js?v=f6b7aa0c').then((m) => {
     room = m.createOnline({ game, gameId: 'wavelength', botDelayMs: 900 });
     room.on('change', onSnap);
     room.on('error', (m2) => toast(typeof m2 === 'string' ? m2 : (m2 && m2.message) || 'Online error'));
@@ -180,6 +180,6 @@ window.WLNet = {
 };
 // "Find players" under Make a room; it stays there across re-renders by itself. Only the kit loads here:
 // Firebase waits until the list opens or a room is made.
-import('./online.js?v=a77165e1').then((m) => m.findPlayers({ online: load, code: '#netCode', join: '#netJoin', create: '#netCreate' })).catch(() => {});
+import('./online.js?v=f6b7aa0c').then((m) => m.findPlayers({ online: load, code: '#netCode', join: '#netJoin', create: '#netCreate' })).catch(() => {});
 // back into the room after a reload (only loads the kit if this browser was in one)
 try { if (localStorage.getItem('online.wavelength')) load().then((o) => o.resume()).catch(() => {}); } catch (e) { /* no storage */ }
