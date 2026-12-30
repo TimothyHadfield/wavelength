@@ -6,3 +6,4 @@ css/profile.css -text
 js/pwa.js -text
 sw.js -text
 js/online.js -text
+tools/pwa-check.mjs -text
