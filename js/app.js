@@ -1082,6 +1082,7 @@ function openSheet(id) {
 function closeSheet(id) {
     document.getElementById(id).classList.remove('open');
     const done = sheetDone[id]; sheetDone[id] = null; if (done) done();
+    if (id === 'onlineSheet' && window.WLNet) WLNet.closed();
 }
 document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || document.querySelector('.app-dialog-backdrop')) return;
@@ -1410,7 +1411,7 @@ function resumeGame() {
 // ================================================================
 // INITIALIZATION
 // ================================================================
-const BUILD = 23;
+const BUILD = 24;
 
 // ================================================================
 // MY STATS (game-profile kit; Wavelength's achievements are in js/profile-wl.js)

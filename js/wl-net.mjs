@@ -9,11 +9,11 @@ import { game } from './wave-online.mjs?v=7';
 
 const NAME_KEY = 'wavelength:netname';
 const $ = (id) => document.getElementById(id);
-let room = null, loading = null, snap = null, busy = false, msg = '', shownKey = '';
+let room = null, loading = null, snap = null, busy = false, joining = false, msg = '', shownKey = '';
 
 function load() {
   if (room) return Promise.resolve(room);
-  if (!loading) loading = import('./online.js?v=b68202f2').then((m) => {
+  if (!loading) loading = import('./online.js?v=e980ca45').then((m) => {
     room = m.createOnline({ game, gameId: 'wavelength', botDelayMs: 900 });
     room.on('change', onSnap);
     room.on('error', (m2) => toast(typeof m2 === 'string' ? m2 : (m2 && m2.message) || 'Online error'));
@@ -81,20 +81,21 @@ async function go(kind) {
   if (kind === 'join' && !/^([0-9]{2}|[A-Z0-9]{4,8})$/.test(code)) { msg = 'Type the room code.'; renderSheet(); return; }
   let cards = null;
   if (kind === 'create' && !(cards = pickCards())) { msg = 'Pick card lists with at least 3 cards (Cards on the menu).'; renderSheet(); return; }
-  busy = true; msg = ''; renderSheet();
+  busy = true; joining = kind === 'join'; msg = ''; renderSheet();
   let r;
   try {
     const o = await load();
     r = kind === 'create'
       ? await o.createRoom({ name, seats: ['human', 'empty', 'empty', 'empty', 'empty', 'empty', 'empty', 'empty'],
           options: { target: +$('targetScoreSelect').value, cards, names: [$('team1NameInput').value.trim() || 'Team 1', $('team2NameInput').value.trim() || 'Team 2'] } })
-      : await o.joinRoom(code, name);
+      : !joining ? { ok: false, left: true } : await o.joinRoom(code, name);   // called off while the kit was loading
   } catch (e) { r = { ok: false, message: 'Online play couldn\'t load. Check your internet and try again.' }; }
-  busy = false;
-  if (!r.ok) msg = r.message || 'That didn\'t work. Try again.';
+  busy = joining = false;
+  if (!r.ok && !r.left) msg = r.message || 'That didn\'t work. Try again.';
   renderSheet();
 }
 function leave() {
+  if (joining) busy = joining = false;   // the form can be used again at once
   const r = room; snap = null; shownKey = '';
   if (window.Profile) window.Profile.abandon('online');
   if (r) r.leave();
@@ -169,6 +170,8 @@ function onSnap(s) {
 // ---------------------------------------------------------------- hooks app.js calls
 const act = async (a) => { if (!room) return; const res = await room.act(a); if (!res.ok && res.message) toast(res.message); };
 window.WLNet = {
+  // the sheet closed (x, Back, a tap beside it) while joining: call it off. Not when onSnap closes it because the game is here
+  closed() { if (joining && !(snap && snap.pub)) leave(); },
   open() { msg = ''; renderSheet(); window.openSheet('onlineSheet'); },
   canMove() { return !!snap && !!snap.pub && snap.pub.phase === 'guess' && role(snap) === 'guesser'; },
   clue(text) { act({ t: 'clue', text }); },
@@ -180,6 +183,6 @@ window.WLNet = {
 };
 // "Find players" under Make a room; it stays there across re-renders by itself. Only the kit loads here:
 // Firebase waits until the list opens or a room is made.
-import('./online.js?v=b68202f2').then((m) => m.findPlayers({ online: load, code: '#netCode', join: '#netJoin', create: '#netCreate' })).catch(() => {});
+import('./online.js?v=e980ca45').then((m) => m.findPlayers({ online: load, code: '#netCode', join: '#netJoin', create: '#netCreate' })).catch(() => {});
 // back into the room after a reload (only loads the kit if this browser was in one)
 try { if (localStorage.getItem('online.wavelength')) load().then((o) => o.resume()).catch(() => {}); } catch (e) { /* no storage */ }
