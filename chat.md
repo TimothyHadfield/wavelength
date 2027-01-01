@@ -20,3 +20,6 @@
 - **Built 1cbb84b:** spectrum card grows to fit long wording (cut at 320 and 659×393 before); scoreboard 3 columns so long team names wrap in their pill (320: 97 → <80 px tall, reveal dial r 98 → 122); tap targets 36 px (icon buttons, My stats, remove-player hit area, short-screen inputs); menu title clear of the corner buttons on narrow phones; Cards + Play online one row at 320. No look/wording change.
 - **Verified:** new `tools/fit-check.mjs` (crowded: 8 players a team, 20-letter names, longest card, 40-letter clue; 5 sizes × 7 screens): old build 140 failures, new 35/35 crowded + 35/35 normal (WebKit); npm test 19/19, e2e 32/32, layout 30/30, pwa 18/18. Screenshots in the session scratchpad `wavelength-fit/before|after`.
 - **Open:** player-name inputs on the 320 px menu still show only ~8 letters of a 20-letter name (editable box, full name shows in game).
+
+## 2027-01-01: shared kits, build 24 (builder rollout-C)
+- online e980ca45, profile 2.5.2, fx 1.0.4; closing the Online sheet calls off a join in progress, no message after leaving one.

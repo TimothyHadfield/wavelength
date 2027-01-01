@@ -1,6 +1,7 @@
 # Wavelength progress
 
 ## START HERE
+2027-01-01, build 24: **the current shared kits** (online e980ca45, profile 2.5.2, fx 1.0.4). Closing the Online sheet calls off a join that is still waiting for the host (`closed()` in `js/wl-net.mjs`), and leaving it says nothing. Checks: `manager-data/briefs/kit-rollout-2026-12-31.md`.
 2026-12-30, build 16: when the other team calls left or right, **the coloured LEFT / RIGHT halves are tappable**, not only the dial (new-user test: "tap the side" did nothing on them). `pickCounterSide()` in `js/app.js` serves both; checks in `tools/e2e.mjs`.
 2026-12-14, build 14: **game log + challenge games** (_profile 2.0). `js/profile-wl.js` has LOG/details, `js/app.js` logSync/isChal (called from saveGame; record key = `gameState.id`). Only **co-op** can be a challenge (the switch shows on the menu when co-op is on): with two teams on one phone nobody's win is "mine", so those games are logged as played. Co-op is now its own mode and 16+ points counts as a win (it had no result before). Online: one record per room (not tried on a real room). Check: `node tests/challenge-ui.mjs <url>`. Known before this change too: `fit-check` fails on Game over at 659x393 (17 px too tall).
 Last updated 2026-11-27 (fit pass). Read `CLAUDE.md` (what it is, file map, rules as built, tests, traps), then this file, then the tail of `chat.md`.
